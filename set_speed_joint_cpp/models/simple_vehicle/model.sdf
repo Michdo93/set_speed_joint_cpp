@@ -37,7 +37,7 @@
 		<ode>
 		   <kp>1000000.0</kp>
 		   <kd>1000000.0</kd>
-		   <max_vel>10.0</max_vel>
+		   <!--<max_vel>0.1</max_vel>-->
 		   <min_depth>0</min_depth>
 		</ode>
 		</contact>
@@ -98,7 +98,7 @@
 		<ode>
 		   <kp>1000000.0</kp>
 		   <kd>1000000.0</kd>
-		   <max_vel>1.0</max_vel>
+		   <!--<max_vel>0.1</max_vel>-->
 		   <min_depth>0.0</min_depth>
 		</ode>
 		</contact>
@@ -160,7 +160,7 @@
 		<ode>
 		   <kp>1000000.0</kp>
 		   <kd>1000000.0</kd>
-		   <max_vel>1.0</max_vel>
+		   <!--<max_vel>0.1</max_vel>-->
 		   <min_depth>0.0</min_depth>
 		</ode>
 		</contact>
@@ -219,7 +219,13 @@
           </axis>
         </joint>
           
-	<plugin name="set_speed_joint_plugin" filename="libset_speed_joint_plugin.so"/>
+	<plugin name="set_speed_joint_plugin" filename="libset_speed_joint_plugin.so">
+		<namespace_model>simple_robot</namespace_model>
+		<activate_pid_control>yes</activate_pid_control>                
+		<wheel_kp>0.1</wheel_kp>
+		<wheel_ki>0.0</wheel_ki>
+		<wheel_kd>0.0</wheel_kd>
+	</plugin>
 
   </model>
 </sdf>

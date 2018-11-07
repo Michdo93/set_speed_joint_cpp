@@ -15,7 +15,7 @@ namespace gazebo
 {
   class ModelJointControler : public ModelPlugin
   {
-    public: void Load(physics::ModelPtr _parent, sdf::ElementPtr /*_sdf*/)
+    public: void Load(physics::ModelPtr _parent, sdf::ElementPtr _sdf)
     {
       // Store the pointer to the model
       this->model = _parent;
@@ -26,17 +26,32 @@ namespace gazebo
           std::bind(&ModelJointControler::OnUpdate, this));
       
       this->old_secs =ros::Time::now().toSec();
-      
+
+
+
+      if (_sdf->HasElement("wheel_kp"))
+          this->wheel_kp = _sdf->Get<double>("wheel_kp");
+      if (_sdf->HasElement("wheel_ki"))
+          this->wheel_ki = _sdf->Get<double>("wheel_ki");
+      if (_sdf->HasElement("wheel_kd"))
+          this->wheel_kd = _sdf->Get<double>("wheel_kd");
+      if (_sdf->HasElement("namespace_model"))
+          this->namespace_model = _sdf->Get<std::string>("namespace_model");
+      if (_sdf->HasElement("activate_pid_control"))
+          this->activate_pid_control = (_sdf->Get<std::string>("activate_pid_control") == "yes");
+
+
       // Create a topic name
-      std::string left_wheel_speed = "/left_wheel_speed";
-      std::string right_wheel_speed = "/right_wheel_speed";
+      std::string left_wheel_speed = "/"+this->namespace_model + "/left_wheel_speed";
+      std::string right_wheel_speed = "/"+this->namespace_model + "/right_wheel_speed";
+
 
       // Initialize ros, if it has not already bee initialized.
       if (!ros::isInitialized())
       {
         int argc = 0;
         char **argv = NULL;
-        ros::init(argc, argv, "earthquake_rosnode",
+        ros::init(argc, argv, "set_wheelSpeed_rosnode",
             ros::init_options::NoSigintHandler);
       }
          
@@ -44,6 +59,26 @@ namespace gazebo
       // the Gazebo node
       this->rosNode.reset(new ros::NodeHandle("earthquake_rosnode"));
       
+
+      if(this->activate_pid_control)
+      {
+          // Activated PID Speed Control
+	  const auto &jointController = this->model->GetJointController();
+          jointController->Reset();
+
+          jointController->AddJoint(model->GetJoint("right_wheel_joint"));
+          jointController->AddJoint(model->GetJoint("left_wheel_joint"));
+
+          this->right_wheel_name = model->GetJoint("right_wheel_joint")->GetScopedName();
+          this->left_wheel_name = model->GetJoint("left_wheel_joint")->GetScopedName();
+          
+          jointController->SetVelocityPID(this->right_wheel_name, common::PID(this->wheel_kp, this->wheel_ki, this->wheel_kd));
+          jointController->SetVelocityPID(this->left_wheel_name, common::PID(this->wheel_kp, this->wheel_ki, this->wheel_kd));
+          
+          jointController->SetVelocityTarget(this->right_wheel_name, 0.0);
+          jointController->SetVelocityTarget(this->left_wheel_name, 0.0);
+      }
+
       // Freq
       ros::SubscribeOptions so =
         ros::SubscribeOptions::create<std_msgs::Float32>(
@@ -71,7 +106,7 @@ namespace gazebo
       this->rosQueueThread2 =
         std::thread(std::bind(&ModelJointControler::QueueThread2, this));
          
-      ROS_WARN("Loaded ModelJointControler Plugin with parent...%s, only X Axis Freq Supported in this V-1.0", this->model->GetName().c_str());
+      ROS_WARN("Loaded Plugin with parent...%s", this->model->GetName().c_str());
       
     }
 
@@ -91,10 +126,21 @@ namespace gazebo
       if (delta > max_delta && delta != 0.0)
       {
         this->old_secs = new_secs;
-        ROS_DEBUG("Update Wheel Speed...");
-	// Apply a small linear velocity to the model.
-      	this->model->GetJoint("right_wheel_joint")->SetVelocity(0, this->right_wheel_speed_magn);
-        this->model->GetJoint("left_wheel_joint")->SetVelocity(0, this->left_wheel_speed_magn);
+
+	if(this->activate_pid_control)
+        {
+          ROS_DEBUG("Update Wheel Speed PID...");
+	  const auto &jointController = this->model->GetJointController();
+	  jointController->SetVelocityTarget(this->right_wheel_name, this->right_wheel_speed_magn);
+          jointController->SetVelocityTarget(this->left_wheel_name, this->left_wheel_speed_magn);
+        }else
+        {
+            // Apply a small linear velocity to the model.
+            ROS_DEBUG("Update Wheel Speed BASIC...");
+      	    this->model->GetJoint("right_wheel_joint")->SetVelocity(0, this->right_wheel_speed_magn);
+            this->model->GetJoint("left_wheel_joint")->SetVelocity(0, this->left_wheel_speed_magn);
+        }
+
       }
 
     }
@@ -159,6 +205,8 @@ namespace gazebo
     double left_wheel_speed_magn = 0.0;
     // Magnitude of the Oscilations
     double right_wheel_speed_magn = 0.0;
+
+    
     
     /// \brief A node use for ROS transport
     private: std::unique_ptr<ros::NodeHandle> rosNode;
@@ -177,6 +225,17 @@ namespace gazebo
     private: ros::CallbackQueue rosQueue2;
     /// \brief A thread the keeps running the rosQueue
     private: std::thread rosQueueThread2;
+    
+    std::string right_wheel_name;
+    std::string left_wheel_name;
+
+    std::string namespace_model = "";
+    bool activate_pid_control;
+
+    double wheel_kp = 0.1;
+    double wheel_ki = 0.0;
+    double wheel_kd = 0.0;
+
     
   };
 
