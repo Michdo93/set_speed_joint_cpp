@@ -26,6 +26,22 @@
                   <size>0.060 0.060 0.060</size>
                 </box>
               </geometry>
+                <surface>
+		<friction>
+		<ode>
+		    <mu>0.0</mu>
+		    <mu2>0.0</mu2>
+		</ode>
+		</friction>
+		<contact>
+		<ode>
+		   <kp>1000000.0</kp>
+		   <kd>1000000.0</kd>
+		   <max_vel>10.0</max_vel>
+		   <min_depth>0</min_depth>
+		</ode>
+		</contact>
+	      </surface>
             </collision>
             
             <!-- The visual is mostly a copy of the collision -->
@@ -38,7 +54,7 @@
               <material>
                 <script>
                   <uri>file://media/materials/scripts/gazebo.material</uri>
-                  <name>Gazebo/White</name>
+                  <name>Gazebo/Green</name>
                 </script>
               </material>
             </visual>
@@ -67,18 +83,34 @@
               <geometry>
                 <cylinder>
                   <!-- Radius and length provided by Velodyne -->
-                  <radius>0.03</radius>
-                  <length>0.01</length>
+                  <radius>0.031</radius>
+                  <length>0.005</length>
                 </cylinder>
               </geometry>
+              <surface>
+		<friction>
+		<ode>
+		    <mu>30.0</mu>
+		    <mu2>30.0</mu2>
+		</ode>
+		</friction>
+		<contact>
+		<ode>
+		   <kp>1000000.0</kp>
+		   <kd>1000000.0</kd>
+		   <max_vel>1.0</max_vel>
+		   <min_depth>0.0</min_depth>
+		</ode>
+		</contact>
+	      </surface>
             </collision>
             
             <!-- The visual is mostly a copy of the collision -->
             <visual name="left_wheel_visual">
               <geometry>
                 <cylinder>
-                  <radius>0.03</radius>
-                  <length>0.01</length>
+                  <radius>0.031</radius>
+                  <length>0.005</length>
                 </cylinder>
               </geometry>
               <material>
@@ -89,11 +121,73 @@
               </material>
             </visual>
         </link>
+
+	<!-- Give the base link a unique name -->
+        <link name="right_wheel">
+            
+            <!-- Vertically offset the top cylinder by the length of the bottom
+                cylinder and half the length of this cylinder. -->
+            <pose>0 -0.035 0 1.57 0 0</pose>
+            
+            <inertial>
+              <mass>0.1</mass>
+              <inertia>
+                <ixx>2.33333333333e-05</ixx>
+                <iyy>2.33333333333e-05</iyy>
+                <izz>4.5e-05</izz>
+                <ixy>0</ixy>
+                <ixz>0</ixz>
+                <iyz>0</iyz>
+              </inertia>
+            </inertial>
+            
+            <collision name="right_wheel_collision">
+              <geometry>
+                <cylinder>
+                  <!-- Radius and length provided by Velodyne -->
+                  <radius>0.031</radius>
+                  <length>0.005</length>
+                </cylinder>
+              </geometry>
+	      <surface>
+		<friction>
+		<ode>
+		    <mu>30.0</mu>
+		    <mu2>30.0</mu2>
+		</ode>
+		</friction>
+		<contact>
+		<ode>
+		   <kp>1000000.0</kp>
+		   <kd>1000000.0</kd>
+		   <max_vel>1.0</max_vel>
+		   <min_depth>0.0</min_depth>
+		</ode>
+		</contact>
+	      </surface>
+            </collision>
+            
+            <!-- The visual is mostly a copy of the collision -->
+            <visual name="right_wheel_visual">
+              <geometry>
+                <cylinder>
+                  <radius>0.031</radius>
+                  <length>0.005</length>
+                </cylinder>
+              </geometry>
+              <material>
+                <script>
+                  <uri>file://media/materials/scripts/gazebo.material</uri>
+                  <name>Gazebo/Red</name>
+                </script>
+              </material>
+            </visual>
+        </link>
       
       
         <!-- Each joint must have a unique name -->
         <joint type="revolute" name="left_wheel_joint">
-          <pose>0 0.035 0 1.57 0 0</pose>
+          <pose>0 0 0 0 0 0</pose>
           <parent>vehicle_body</parent>
           <child>left_wheel</child>
           <!-- The axis defines the joint's degree of freedom -->
@@ -107,6 +201,25 @@
             </limit>
           </axis>
         </joint>
+
+        <!-- Each joint must have a unique name -->
+        <joint type="revolute" name="right_wheel_joint">
+          <pose>0 0 0 0 0 0</pose>
+          <parent>vehicle_body</parent>
+          <child>right_wheel</child>
+          <!-- The axis defines the joint's degree of freedom -->
+          <axis>
+            <xyz>0 1 0</xyz>
+            <!-- Limit refers to the range of motion of the joint -->
+            <limit>
+              <!-- Use a very large number to indicate a continuous revolution -->
+              <lower>-10000000000000000</lower>
+              <upper>10000000000000000</upper>
+            </limit>
+          </axis>
+        </joint>
           
+	<plugin name="set_speed_joint_plugin" filename="libset_speed_joint_plugin.so"/>
+
   </model>
 </sdf>

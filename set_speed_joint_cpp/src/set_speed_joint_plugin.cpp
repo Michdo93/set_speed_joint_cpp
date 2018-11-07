@@ -28,8 +28,8 @@ namespace gazebo
       this->old_secs =ros::Time::now().toSec();
       
       // Create a topic name
-      std::string earthquake_freq_topicName = "/earthquake_freq";
-      std::string earthquake_magnitud_topicName = "/earthquake_magnitud";
+      std::string left_wheel_speed = "/left_wheel_speed";
+      std::string right_wheel_speed = "/right_wheel_speed";
 
       // Initialize ros, if it has not already bee initialized.
       if (!ros::isInitialized())
@@ -47,9 +47,9 @@ namespace gazebo
       // Freq
       ros::SubscribeOptions so =
         ros::SubscribeOptions::create<std_msgs::Float32>(
-            earthquake_freq_topicName,
+            left_wheel_speed,
             1,
-            boost::bind(&ModelJointControler::OnRosMsg, this, _1),
+            boost::bind(&ModelJointControler::OnRosMsg_left_wheel_speed, this, _1),
             ros::VoidPtr(), &this->rosQueue);
       this->rosSub = this->rosNode->subscribe(so);
       
@@ -61,9 +61,9 @@ namespace gazebo
       // Magnitude
       ros::SubscribeOptions so2 =
         ros::SubscribeOptions::create<std_msgs::Float32>(
-            earthquake_magnitud_topicName,
+            right_wheel_speed,
             1,
-            boost::bind(&ModelJointControler::OnRosMsg_Magn, this, _1),
+            boost::bind(&ModelJointControler::OnRosMsg_right_wheel_speed, this, _1),
             ros::VoidPtr(), &this->rosQueue2);
       this->rosSub2 = this->rosNode->subscribe(so2);
       
@@ -83,46 +83,39 @@ namespace gazebo
       
       double max_delta = 0.0;
       
-      if (this->x_axis_freq != 0.0)
+      if (this->freq_update != 0.0)
       {
-        max_delta = 1.0 / this->x_axis_freq;
+        max_delta = 1.0 / this->freq_update;
       }
-      
-      double magnitude_speed = this->x_axis_magn;
-      
       
       if (delta > max_delta && delta != 0.0)
       {
-        // We change Direction
-        this->direction = this->direction * -1;
         this->old_secs = new_secs;
-        ROS_DEBUG("Change Direction...");
+        ROS_DEBUG("Update Wheel Speed...");
+	// Apply a small linear velocity to the model.
+      	this->model->GetJoint("right_wheel_joint")->SetVelocity(0, this->right_wheel_speed_magn);
+        this->model->GetJoint("left_wheel_joint")->SetVelocity(0, this->left_wheel_speed_magn);
       }
-      
-      double speed = magnitude_speed * this->direction;
-      
-      // Apply a small linear velocity to the model.
-      this->model->SetLinearVel(ignition::math::Vector3d(speed, 0, 0));
-      this->model->SetAngularVel(ignition::math::Vector3d(0, 0, 0));
+
     }
     
     
-    public: void SetFrequency(const double &_freq)
+    public: void SetLeftWheelSpeed(const double &_freq)
     {
-      this->x_axis_freq = _freq;
-      ROS_WARN("x_axis_freq >> %f", this->x_axis_freq);
+      this->left_wheel_speed_magn = _freq;
+      ROS_WARN("left_wheel_speed_magn >> %f", this->left_wheel_speed_magn);
     }
     
-    public: void SetMagnitude(const double &_magn)
+    public: void SetRightWheelSpeed(const double &_magn)
     {
-      this->x_axis_magn = _magn;
-      ROS_WARN("x_axis_magn >> %f", this->x_axis_magn);
+      this->right_wheel_speed_magn = _magn;
+      ROS_WARN("right_wheel_speed_magn >> %f", this->right_wheel_speed_magn);
     }
     
     
-    public: void OnRosMsg(const std_msgs::Float32ConstPtr &_msg)
+    public: void OnRosMsg_left_wheel_speed(const std_msgs::Float32ConstPtr &_msg)
     {
-      this->SetFrequency(_msg->data);
+      this->SetLeftWheelSpeed(_msg->data);
     }
     
     /// \brief ROS helper function that processes messages
@@ -135,9 +128,9 @@ namespace gazebo
       }
     }
     
-    public: void OnRosMsg_Magn(const std_msgs::Float32ConstPtr &_msg)
+    public: void OnRosMsg_right_wheel_speed(const std_msgs::Float32ConstPtr &_msg)
     {
-      this->SetMagnitude(_msg->data);
+      this->SetRightWheelSpeed(_msg->data);
     }
     
     /// \brief ROS helper function that processes messages
@@ -160,12 +153,12 @@ namespace gazebo
     // Time Memory
     double old_secs;
     
-    // Direction Value
-    int direction = 1;
     // Frequency of earthquake
-    double x_axis_freq = 1.0;
+    double freq_update = 10.0;
+
+    double left_wheel_speed_magn = 0.0;
     // Magnitude of the Oscilations
-    double x_axis_magn = 1.0;
+    double right_wheel_speed_magn = 0.0;
     
     /// \brief A node use for ROS transport
     private: std::unique_ptr<ros::NodeHandle> rosNode;
